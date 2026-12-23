@@ -1,10 +1,9 @@
-import React from "react";
-import IntroClient from "./_components/IntroClient";
 import { getIntroData } from "@/lib/data";
+import HeroSection from "@/components/sections/HeroSection";
 
 export const revalidate = 60;
 
 export default async function IntroPage() {
-  const data = await getIntroData();
-  return <IntroClient data={data} />;
+  const intro = await getIntroData();
+  return <HeroSection data={intro} />;
 }

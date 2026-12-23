@@ -2,86 +2,126 @@
 
 import React from "react";
 import Image from "next/image";
-import { ISkill } from "../models/skill.model";
+import { ISkill } from "@/models/skill.model";
+import { FALLBACK_SKILLS_BY_CATEGORY } from "@/lib/site";
+import { StaggerGroup, StaggerItem } from "@/components/motion/EditorialMotion";
+
+const CATEGORY_ORDER = [
+  "frontend",
+  "backend",
+  "ai & agents",
+  "ai",
+  "database",
+  "language",
+  "languages",
+  "tools",
+  "devops",
+  "other",
+];
+
+function formatCategoryLabel(raw: string): string {
+  return raw
+    .trim()
+    .split(/\s+/)
+    .map((word) => (word.length <= 2 ? word.toUpperCase() : word[0].toUpperCase() + word.slice(1)))
+    .join(" ");
+}
 
 export default function SkillGrid({ skills }: { skills: ISkill[] }) {
-  const grouped = skills.reduce(
-    (acc, s) => {
-      const cat = (s.skillCategory || "Other").toLowerCase();
-      if (!acc[cat]) acc[cat] = [];
-      acc[cat].push(s);
-      return acc;
-    },
-    {} as Record<string, ISkill[]>
-  );
+  // Group live MongoDB skills case-insensitively
+  const grouped = skills.reduce<Record<string, ISkill[]>>((acc, s) => {
+    const key = (s.skillCategory || "Other").trim().toLowerCase();
+    if (!acc[key]) acc[key] = [];
+    acc[key].push(s);
+    return acc;
+  }, {});
 
-  const order = [
-    "frontend",
-    "backend",
-    "database",
-    "language",
-    "tools",
-    "other",
-  ];
   const categories = Object.keys(grouped).sort((a, b) => {
-    const ia = order.indexOf(a);
-    const ib = order.indexOf(b);
-    return ia === -1 && ib === -1
-      ? a.localeCompare(b)
-      : ia === -1
-        ? 1
-        : ib === -1
-          ? -1
-          : ia - ib;
+    const ia = CATEGORY_ORDER.indexOf(a);
+    const ib = CATEGORY_ORDER.indexOf(b);
+    if (ia === -1 && ib === -1) return a.localeCompare(b);
+    if (ia === -1) return 1;
+    if (ib === -1) return -1;
+    return ia - ib;
   });
 
+  if (categories.length === 0) {
+    return (
+      <StaggerGroup
+        stagger={0.07}
+        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+      >
+        {FALLBACK_SKILLS_BY_CATEGORY.map((group) => (
+          <StaggerItem key={group.category}>
+            <div className="h-full rounded-2xl border border-[#292929] bg-[#111111] p-6 sm:p-7">
+              <h3 className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#818CF8] mb-5">
+                {formatCategoryLabel(group.category)}
+              </h3>
+              <ul className="flex flex-wrap gap-2">
+                {group.items.map((item) => (
+                  <li
+                    key={item}
+                    className="inline-flex items-center px-3 py-1.5 rounded-lg border border-[#292929] bg-[#171717] text-xs font-medium text-[#F2F0EB]"
+                  >
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </StaggerItem>
+        ))}
+      </StaggerGroup>
+    );
+  }
+
   return (
-    <div id="skills-list" className="w-full">
-      {/* Category Sections */}
-      {categories.map((category) => {
-        const categorySkills = skills.filter(
-          (skill) => skill.skillCategory === category
-        );
+    <StaggerGroup stagger={0.08} className="space-y-10">
+      {categories.map((category, groupIdx) => {
+        const categorySkills = grouped[category] || [];
         if (categorySkills.length === 0) return null;
 
         return (
-          <div key={category} className="mb-8">
-            <h3 className="md:text-xl text-lg font-bold text-zinc-800 dark:text-white mb-6 capitalize flex items-center gap-2">
-              {category}
-            </h3>
+          <StaggerItem key={category}>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start pb-10 border-b border-[#1e1e1e] last:border-b-0 last:pb-0">
+              {/* Category Header */}
+              <div className="lg:col-span-3 flex items-baseline gap-3 pt-2">
+                <span className="font-mono text-[11px] text-[#818CF8]">
+                  0{groupIdx + 1}
+                </span>
+                <h3 className="font-display text-lg sm:text-xl font-semibold tracking-[-0.02em] text-[#F2F0EB]">
+                  {formatCategoryLabel(category)}
+                </h3>
+              </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-              {categorySkills.map((skill) => (
-                <div
-                  key={skill._id}
-                  className="flex items-center justify-start space-x-3 px-4 py-3 rounded-xl
-                      border border-zinc-200 dark:border-zinc-800/50 
-                      bg-white dark:bg-zinc-900/50 border-dashed
-                      hover:border-blue-500/50 dark:hover:border-blue-500/50
-                      hover:bg-zinc-50 dark:hover:bg-zinc-800/80 transition-all duration-300
-                      shadow-sm hover:shadow-lg group hover:scale-105"
-                >
-                  {/* Skill Icon */}
-                  <div className="relative w-8 h-8 p-1 bg-zinc-100 dark:bg-zinc-800 rounded-lg group-hover:scale-110 transition-transform duration-300 shrink-0">
-                    <Image
-                      src={skill.image}
-                      alt={`${skill.skillName} logo`}
-                      fill
-                      sizes="32px"
-                      className="object-contain p-1"
-                    />
+              {/* Technologies Grid */}
+              <div className="lg:col-span-9 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                {categorySkills.map((skill) => (
+                  <div
+                    key={skill._id || skill.skillName}
+                    className="group flex items-center gap-3 rounded-xl border border-[#292929] bg-[#111111] px-4 py-3 transition-all duration-200 hover:bg-[#171717] hover:border-[#3d3d3d]"
+                  >
+                    {skill.image && (
+                      <div className="relative h-7 w-7 shrink-0 rounded-md bg-[#1a1a1a] border border-[#292929] p-1 overflow-hidden">
+                        <Image
+                          src={skill.image}
+                          alt={`${skill.skillName} icon`}
+                          fill
+                          sizes="28px"
+                          className="object-contain p-0.5"
+                          unoptimized={skill.image.startsWith("http")}
+                        />
+                      </div>
+                    )}
+                    <span className="text-sm font-medium text-[#D8D5CF] group-hover:text-[#F2F0EB] transition-colors truncate">
+                      {skill.skillName}
+                    </span>
                   </div>
-
-                  {/* Skill Name */}
-                  <span className="text-sm font-medium text-zinc-800 dark:text-zinc-200 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors truncate">
-                    {skill.skillName}
-                  </span>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
+          </StaggerItem>
         );
       })}
-    </div>
+    </StaggerGroup>
   );
 }

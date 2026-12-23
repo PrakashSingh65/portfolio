@@ -1,69 +1,80 @@
 import type { Metadata, Viewport } from "next";
-import { Geist } from "next/font/google";
+import { Inter, Space_Grotesk, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-import { ThemeProvider } from "../components/ThemeProvider";
-import BackgroundFX from "../components/BackgroundFX";
-import { AosInit } from "../components/AosInit";
-import { cn } from "@/lib/utils";
+import { ThemeProvider } from "@/components/ThemeProvider";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { MotionProvider } from "@/components/motion/EditorialMotion";
+import { SITE } from "@/lib/site";
+import { cn } from "@/lib/utils";
 
-const geist = Geist({
+const inter = Inter({
   subsets: ["latin"],
-  variable: "--font-sans",
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-space-grotesk",
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-jetbrains-mono",
+  weight: ["400", "500", "600"],
   display: "swap",
 });
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f8fafc" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b0416" },
-  ],
+  themeColor: "#090909",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
+  colorScheme: "dark",
 };
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://prakashsingh.dev";
-
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(SITE.siteUrl),
   title: {
-    default: "Prakash Singh | Full Stack Developer",
-    template: "%s | Prakash Singh",
+    default: `${SITE.name} — ${SITE.role}`,
+    template: `%s | ${SITE.name}`,
   },
   description:
-    "Explore the portfolio of Prakash Singh, a Full Stack Developer specializing in React, Next.js, Node.js, TypeScript, and modern scalable web applications.",
+    "Full-Stack Developer building scalable web applications, intelligent AI-powered products, and modern digital experiences with Next.js, TypeScript, Python, FastAPI, and LangChain.",
   keywords: [
     "Prakash Singh",
-    "Full Stack Developer",
+    "Full-Stack Developer",
+    "AI Engineer",
     "Software Engineer",
     "Next.js Developer",
     "React Developer",
     "TypeScript",
+    "FastAPI",
+    "LangChain",
+    "RAG",
     "Portfolio",
-    "Web Developer",
-    "Frontend Developer",
-    "Backend Developer",
   ],
-  authors: [{ name: "Prakash Singh", url: siteUrl }],
-  creator: "Prakash Singh",
-  publisher: "Prakash Singh",
+  authors: [{ name: SITE.name, url: SITE.siteUrl }],
+  creator: SITE.name,
+  publisher: SITE.name,
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: siteUrl,
-    title: "Prakash Singh | Full Stack Developer Portfolio",
+    url: SITE.siteUrl,
+    title: `${SITE.name} — ${SITE.role}`,
     description:
-      "Explore high-performance web applications, open-source projects, technical blogs, and certifications by Prakash Singh.",
-    siteName: "Prakash Singh Portfolio",
+      "Scalable web applications, intelligent AI-powered products, technical writing, and engineering case studies by Prakash Singh.",
+    siteName: `${SITE.name} Portfolio`,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Prakash Singh | Full Stack Developer",
+    title: `${SITE.name} — ${SITE.role}`,
     description:
-      "Full Stack Developer passionate about building fast, accessible, and beautiful web applications.",
-    creator: "@Prakash89795230",
+      "I build scalable web applications, intelligent AI-powered products, and modern digital experiences.",
+    creator: SITE.socials.xHandle,
   },
   robots: {
     index: true,
@@ -86,24 +97,20 @@ const jsonLd = {
   "@graph": [
     {
       "@type": "Person",
-      "@id": `${siteUrl}/#person`,
-      name: "Prakash Singh",
-      url: siteUrl,
-      jobTitle: "Full Stack Developer",
-      sameAs: [
-        "https://github.com/PrakashSingh65",
-        "https://www.linkedin.com/in/prakash-singh-rajput-a89a15243/",
-        "https://x.com/Prakash89795230",
-      ],
-      description:
-        "Full Stack Developer specializing in building high-performance modern web applications with Next.js, React, Node.js, and TypeScript.",
+      "@id": `${SITE.siteUrl}/#person`,
+      name: SITE.name,
+      url: SITE.siteUrl,
+      jobTitle: SITE.role,
+      email: `mailto:${SITE.email}`,
+      sameAs: [SITE.socials.github, SITE.socials.linkedin, SITE.socials.x],
+      description: SITE.tagline,
     },
     {
       "@type": "WebSite",
-      "@id": `${siteUrl}/#website`,
-      url: siteUrl,
-      name: "Prakash Singh Portfolio",
-      publisher: { "@id": `${siteUrl}/#person` },
+      "@id": `${SITE.siteUrl}/#website`,
+      url: SITE.siteUrl,
+      name: `${SITE.name} Portfolio`,
+      publisher: { "@id": `${SITE.siteUrl}/#person` },
     },
   ],
 };
@@ -114,22 +121,44 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={cn("font-sans", geist.variable)}>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={cn(
+        "dark",
+        inter.variable,
+        spaceGrotesk.variable,
+        jetbrainsMono.variable
+      )}
+    >
       <head>
-        <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />
+        <link
+          rel="preconnect"
+          href="https://res.cloudinary.com"
+          crossOrigin="anonymous"
+        />
         <link rel="dns-prefetch" href="https://res.cloudinary.com" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      <body
-        className="font-sans antialiased min-h-screen bg-slate-50 text-slate-900 dark:bg-[#0b0416] dark:text-white transition-colors duration-300 relative z-0"
-      >
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-          <AosInit />
-          <BackgroundFX />
-          <TooltipProvider>{children}</TooltipProvider>
+      <body className="font-sans antialiased min-h-screen bg-[#090909] text-[#F2F0EB] relative selection:bg-[#818CF8]/30 selection:text-[#F2F0EB]">
+        <div
+          aria-hidden="true"
+          className="editorial-grain pointer-events-none fixed inset-0 z-0 opacity-60"
+        />
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="dark"
+          forcedTheme="dark"
+          disableTransitionOnChange
+        >
+          <MotionProvider>
+            <TooltipProvider>
+              <div className="relative z-10">{children}</div>
+            </TooltipProvider>
+          </MotionProvider>
         </ThemeProvider>
       </body>
     </html>

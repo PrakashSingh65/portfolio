@@ -1,12 +1,14 @@
 import React from "react";
 import mongoose from "mongoose";
-import { ConnectDB } from "@/lib/db";
-import Project, { IProject } from "@/models/project.model";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ConnectDB } from "@/lib/db";
+import Project, { IProject } from "@/models/project.model";
 import { MarkdownRender } from "@/components/MarkdownRender";
+import { GitHubMark } from "@/components/BrandIcons";
 import { formatExternalUrl } from "@/lib/utils";
+import { optimizeCloudinaryUrl, SITE } from "@/lib/site";
 import type { Metadata } from "next";
 
 export const revalidate = 60;
@@ -38,17 +40,17 @@ export async function generateMetadata({
   const { id } = await params;
   const project = await fetchProject(id);
   if (!project) {
-    return {
-      title: "Project Not Found",
-    };
+    return { title: "Project Not Found" };
   }
 
   return {
     title: project.projectName,
-    description: project.projectDesc?.slice(0, 160) || `Details for ${project.projectName}`,
+    description:
+      project.projectDesc?.slice(0, 160) || `Details for ${project.projectName}`,
     openGraph: {
-      title: `${project.projectName} | Prakash Singh Projects`,
-      description: project.projectDesc?.slice(0, 160) || `Details for ${project.projectName}`,
+      title: `${project.projectName} | ${SITE.name}`,
+      description:
+        project.projectDesc?.slice(0, 160) || `Details for ${project.projectName}`,
       images: project.projectImage ? [{ url: project.projectImage }] : [],
     },
   };
@@ -64,21 +66,23 @@ export default async function ProjectPageById({
 
   if (!project) {
     return (
-      <div className="min-h-screen pt-28 flex items-center justify-center bg-zinc-50 dark:bg-zinc-950 px-4">
-        <div className="text-center space-y-6">
-          <h1 className="text-3xl md:text-5xl font-bold text-zinc-800 dark:text-zinc-100">
-            Project Not Found
+      <div className="min-h-screen pt-28 pb-20 flex items-center justify-center bg-[#090909] px-5">
+        <div className="text-center space-y-6 max-w-md">
+          <p className="font-mono text-xs uppercase tracking-[0.22em] text-[#818CF8]">
+            404
+          </p>
+          <h1 className="font-display text-3xl md:text-5xl font-semibold tracking-[-0.03em] text-[#F2F0EB]">
+            Project not found.
           </h1>
-          <p className="text-zinc-700 dark:text-zinc-300">
-            The project you are looking for does not exist or has been removed.
+          <p className="text-sm text-[#999999]">
+            The project you requested does not exist or may have been removed.
           </p>
           <Link
-            href="/projects"
-            aria-label="Back to all projects"
-            className="inline-flex items-center gap-2 text-emerald-600 dark:text-emerald-400 hover:underline font-medium min-h-[44px]"
+            href="/projects/all-projects"
+            className="inline-flex items-center gap-2 h-11 px-6 rounded-full border border-[#292929] bg-[#111111] text-sm font-medium text-[#F2F0EB] hover:border-[#818CF8]/60 transition-colors"
           >
-            <ArrowLeft size={18} aria-hidden="true" />
-            Back to all projects
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+            <span>Back to Projects</span>
           </Link>
         </div>
       </div>
@@ -87,89 +91,85 @@ export default async function ProjectPageById({
 
   const formattedLiveLink = formatExternalUrl(project.liveLink);
   const formattedGithubLink = formatExternalUrl(project.githubLink);
+  const imageUrl = project.projectImage
+    ? optimizeCloudinaryUrl(project.projectImage, 1400)
+    : "";
 
   return (
-    <div className="min-h-screen pt-28 pb-16">
-      <div className="max-w-5xl mx-auto px-6 lg:px-8 space-y-8">
+    <div className="min-h-screen pt-28 pb-24 bg-[#090909]">
+      <div className="mx-auto max-w-5xl px-5 sm:px-8 lg:px-10 space-y-10">
         {/* Back Link */}
-        <div>
-          <Link
-            href="/projects"
-            aria-label="Back to projects overview"
-            className="inline-flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors font-medium min-h-[44px]"
-          >
-            <ArrowLeft size={16} aria-hidden="true" /> Back to Projects
-          </Link>
-        </div>
-
-        {/* Hero Image */}
-        {project.projectImage && (
-          <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-xl">
-            <Image
-              src={project.projectImage}
-              alt={`Cover screenshot of ${project.projectName}`}
-              fill
-              sizes="(max-width: 1024px) 100vw, 1024px"
-              className="object-cover"
-              priority
-            />
-          </div>
-        )}
+        <Link
+          href="/projects/all-projects"
+          className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-[#999999] hover:text-[#F2F0EB] transition-colors min-h-[44px]"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>All Projects</span>
+        </Link>
 
         {/* Title & Actions */}
-        <div className="text-center pt-4">
+        <header className="space-y-6 pb-8 border-b border-[#292929]">
           {project.projectSubDesc && (
-            <p className="text-xs md:text-sm font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-2">
+            <p className="font-mono text-xs uppercase tracking-[0.22em] text-[#818CF8]">
               {project.projectSubDesc}
             </p>
           )}
-
-          <h1 className="text-3xl md:text-5xl font-bold text-zinc-900 dark:text-white tracking-tight">
+          <h1 className="font-display text-3xl sm:text-5xl md:text-6xl font-semibold tracking-[-0.04em] leading-[1.02] text-[#F2F0EB]">
             {project.projectName}
           </h1>
 
-          <div className="flex flex-wrap items-center justify-center gap-4 mt-8">
+          <div className="flex flex-wrap items-center gap-3 pt-2">
             {formattedLiveLink && (
               <a
                 href={formattedLiveLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`View live demo of ${project.projectName} (opens in new tab)`}
-                className="inline-flex items-center gap-2 px-6 py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-full font-medium hover:scale-105 transition-all shadow-md hover:shadow-emerald-500/20 min-h-[44px]"
+                className="inline-flex items-center gap-2 h-11 px-6 rounded-full bg-[#F2F0EB] text-[#090909] text-sm font-semibold hover:bg-white transition-colors"
               >
-                <ExternalLink size={18} aria-hidden="true" />
-                View Live Demo
+                <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                <span>Live Demo</span>
               </a>
             )}
-
             {formattedGithubLink && (
               <a
                 href={formattedGithubLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`View source code for ${project.projectName} on GitHub (opens in new tab)`}
-                className="inline-flex items-center gap-2 px-6 py-3 bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-white rounded-full font-medium hover:scale-105 transition-all border border-zinc-700 min-h-[44px]"
+                className="inline-flex items-center gap-2 h-11 px-6 rounded-full border border-[#292929] bg-[#111111] text-[#F2F0EB] text-sm font-medium hover:border-[#818CF8]/60 transition-colors"
               >
-                <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden="true">
-                  <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z" />
-                </svg>
-                Source Code
+                <GitHubMark className="w-4 h-4" />
+                <span>Source Code</span>
               </a>
             )}
           </div>
-        </div>
+        </header>
+
+        {/* Cover Image */}
+        {imageUrl && (
+          <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border border-[#292929] bg-[#111111]">
+            <Image
+              src={imageUrl}
+              alt={`Cover screenshot of ${project.projectName}`}
+              fill
+              sizes="(max-width: 1024px) 100vw, 1024px"
+              className="object-cover"
+              priority
+              unoptimized={imageUrl.startsWith("http")}
+            />
+          </div>
+        )}
 
         {/* Tech Stack */}
         {project.projectTechStack && project.projectTechStack.length > 0 && (
-          <div className="pt-6">
-            <h2 className="text-lg font-semibold text-zinc-800 dark:text-zinc-200 mb-4">
-              Built with
+          <div className="rounded-2xl border border-[#292929] bg-[#111111] p-6 sm:p-8">
+            <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#878787] mb-4">
+              Built With
             </h2>
-            <div className="flex flex-wrap gap-2.5">
+            <div className="flex flex-wrap gap-2">
               {project.projectTechStack.map((tech) => (
                 <span
                   key={tech}
-                  className="px-3.5 py-1.5 bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg text-sm font-medium text-zinc-800 dark:text-zinc-200"
+                  className="px-3 py-1.5 rounded-lg border border-[#292929] bg-[#171717] font-mono text-xs text-[#F2F0EB]"
                 >
                   {tech}
                 </span>
@@ -178,9 +178,9 @@ export default async function ProjectPageById({
           </div>
         )}
 
-        {/* Markdown Description */}
+        {/* Detailed Markdown Writeup */}
         {project.projectDesc && (
-          <article className="pt-6 prose prose-zinc dark:prose-invert max-w-none">
+          <article className="editorial-prose pt-2 max-w-none">
             <MarkdownRender content={project.projectDesc} />
           </article>
         )}

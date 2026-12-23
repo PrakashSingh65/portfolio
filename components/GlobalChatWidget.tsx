@@ -5,13 +5,10 @@ import { MessageCircle, X, Send, Square } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { v4 as uuidv4 } from "uuid";
 
-import { Button } from "@/components/ui/button";
-import { CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { MarkdownRender } from "./MarkdownRender";
-
-
+import { EDITORIAL_EASE } from "@/components/motion/EditorialMotion";
+import { SITE } from "@/lib/site";
 
 interface ChatMessage {
   role: "user" | "assistant";
@@ -41,15 +38,15 @@ export function GlobalChatWidget({
   const [message, setMessage] = React.useState("");
   const [chatHistory, setChatHistory] = React.useState<ChatMessage[]>([]);
   const [isStreaming, setIsStreaming] = React.useState(false);
-  const sessionId = React.useSyncExternalStore(emptySubscribe, getSessionSnapshot, () => "");
+  const sessionId = React.useSyncExternalStore(
+    emptySubscribe,
+    getSessionSnapshot,
+    () => ""
+  );
 
-  // AbortController ref — used to cancel in-flight streams
   const abortControllerRef = React.useRef<AbortController | null>(null);
-
-  // Scroll container ref
   const scrollRef = React.useRef<HTMLDivElement>(null);
 
-  // Auto-scroll to bottom whenever chat updates
   React.useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
@@ -64,7 +61,6 @@ export function GlobalChatWidget({
     });
   };
 
-  // ─── Cancel any in-flight stream ──────────────────────────────────────
   const cancelStream = React.useCallback(() => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
@@ -72,17 +68,14 @@ export function GlobalChatWidget({
     }
   }, []);
 
-  // ─── Send message handler ────────────────────────────────────────────
   const handleSendMessage = React.useCallback(
     async (e: React.FormEvent, msgOverride?: string) => {
       e.preventDefault();
       const msgToSend = (msgOverride || message).trim();
       if (!msgToSend || !sessionId) return;
 
-      // If a stream is already running, abort it first
       cancelStream();
 
-      // Add user message + empty assistant placeholder in one atomic update
       setChatHistory((prev) => [
         ...prev,
         { role: "user", content: msgToSend },
@@ -91,7 +84,6 @@ export function GlobalChatWidget({
       setMessage("");
       setIsStreaming(true);
 
-      // Create a new AbortController for this request
       const controller = new AbortController();
       abortControllerRef.current = controller;
 
@@ -118,7 +110,6 @@ export function GlobalChatWidget({
 
           const chunk = decoder.decode(value, { stream: true });
 
-          // Append chunk to the LAST assistant message in history
           setChatHistory((prev) => {
             const updated = [...prev];
             const lastIdx = updated.length - 1;
@@ -133,14 +124,17 @@ export function GlobalChatWidget({
         }
       } catch (error: unknown) {
         if (error instanceof Error && error.name === "AbortError") {
-          // Stream was intentionally cancelled — don't show error
           return;
         }
         console.error("Chat error:", error);
         setChatHistory((prev) => {
           const updated = [...prev];
           const lastIdx = updated.length - 1;
-          if (lastIdx >= 0 && updated[lastIdx].role === "assistant" && !updated[lastIdx].content) {
+          if (
+            lastIdx >= 0 &&
+            updated[lastIdx].role === "assistant" &&
+            !updated[lastIdx].content
+          ) {
             updated[lastIdx] = {
               ...updated[lastIdx],
               content: "Sorry, something went wrong. Please try again.",
@@ -158,91 +152,76 @@ export function GlobalChatWidget({
 
   return (
     <div
-      className={`fixed z-50 flex flex-col items-end gap-2 ${isOpen ? "inset-0 sm:inset-auto sm:bottom-6 sm:right-6" : "bottom-6 right-6"}`}
+      className={`fixed z-50 flex flex-col items-end gap-3 ${
+        isOpen
+          ? "inset-0 sm:inset-auto sm:bottom-6 sm:right-6"
+          : "bottom-5 right-5 sm:bottom-6 sm:right-6"
+      }`}
     >
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.9, y: 20, filter: "blur(10px)" }}
-            animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
-            exit={{ opacity: 0, scale: 0.9, y: 20, filter: "blur(10px)" }}
-            transition={{ type: "spring", stiffness: 300, damping: 25 }}
-            className="mb-0 sm:mb-2 w-full h-full sm:w-auto sm:h-auto"
+            initial={{ opacity: 0, scale: 0.96, y: 16 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 16 }}
+            transition={{ duration: 0.28, ease: EDITORIAL_EASE }}
+            className="w-full h-full sm:w-auto sm:h-auto"
           >
-            <div className="w-full h-full sm:w-[450px] sm:h-[600px] sm:max-h-[80vh] shadow-2xl border-0 sm:border border-white/10 rounded-none sm:rounded-2xl overflow-hidden flex flex-col bg-background/95 sm:bg-background/60 backdrop-blur-xl ring-0 sm:ring-1 ring-white/5">
+            <div className="w-full h-full sm:w-[420px] sm:h-[580px] sm:max-h-[78vh] shadow-2xl border-0 sm:border border-[#292929] rounded-none sm:rounded-2xl overflow-hidden flex flex-col bg-[#111111]">
               {/* Header */}
-              <div className="bg-secondary/50 border-b border-border/50 p-4 flex items-center justify-between select-none backdrop-blur-md">
-                <div className="flex items-center gap-4">
+              <div className="bg-[#141414] border-b border-[#292929] px-4 py-3.5 flex items-center justify-between select-none">
+                <div className="flex items-center gap-3">
                   <div className="relative">
-                    <Avatar className="h-10 w-10 border-2 border-background shadow-sm">
-                      <AvatarImage src="/profilePic.png" alt="Sandeep" />
-                      <AvatarFallback>SS</AvatarFallback>
+                    <Avatar className="h-9 w-9 border border-[#292929]">
+                      <AvatarImage src="/profilePic.png" alt={SITE.name} />
+                      <AvatarFallback className="bg-[#171717] text-[#F2F0EB] font-mono text-xs">
+                        {SITE.shortName}
+                      </AvatarFallback>
                     </Avatar>
-                    <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-green-500 border-2 border-background shadow-sm"></span>
+                    <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-[#818CF8] border-2 border-[#141414]" />
                   </div>
-                  <div className="flex flex-col gap-0.5">
-                    <span className="font-semibold text-sm tracking-tight text-foreground">
-                      Prakash&#39;s Assistant
+                  <div className="flex flex-col">
+                    <span className="font-display text-sm font-semibold text-[#F2F0EB]">
+                      {SITE.name.split(" ")[0]}&apos;s Assistant
                     </span>
-                    <span className="text-[11px] text-muted-foreground font-medium flex items-center gap-1.5">
-                      <span className="relative flex h-2 w-2">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
-                      </span>
-                      {isStreaming ? "Typing..." : "Online & Ready"}
+                    <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#999999]">
+                      {isStreaming ? "Responding…" : "Portfolio RAG Assistant"}
                     </span>
                   </div>
                 </div>
 
-                {/* Close Button */}
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 rounded-full hover:bg-background/20 text-muted-foreground hover:text-foreground transition-colors sm:hidden"
+                <button
+                  type="button"
                   onClick={toggleChat}
+                  aria-label="Close chat"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#292929] bg-[#171717] text-[#999999] hover:text-[#F2F0EB] hover:border-[#3f3f3f] transition-colors cursor-pointer"
                 >
-                  <X className="h-5 w-5" />
-                  <span className="sr-only">Close chat</span>
-                </Button>
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
               </div>
 
-              <CardContent
+              {/* Messages */}
+              <div
                 ref={scrollRef}
-                className="flex-1 overflow-y-auto p-4 space-y-4 scroll-smooth scrollbar-hide"
+                className="flex-1 overflow-y-auto p-4 space-y-4 scrollbar-hide bg-[#090909]"
               >
-                {/* Welcome Message */}
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.1 }}
-                  className="flex gap-3"
-                >
-                  <Avatar className="h-8 w-8 border border-white/10 bg-linear-to-br from-primary/10 to-purple-500/10 mt-1 shadow-sm">
+                <div className="flex gap-2.5">
+                  <Avatar className="h-7 w-7 border border-[#292929] mt-0.5 shrink-0">
                     <AvatarImage src="/profilePic.png" alt="AI" />
-                    <AvatarFallback className="text-[10px] bg-transparent">
+                    <AvatarFallback className="text-[10px] bg-[#171717] text-[#F2F0EB]">
                       AI
                     </AvatarFallback>
                   </Avatar>
-                  <div className="flex flex-col gap-1 max-w-[85%]">
-                    <div className="bg-secondary/40 backdrop-blur-md border border-white/5 p-3.5 rounded-2xl rounded-tl-none shadow-sm text-sm leading-relaxed">
-                      <p>
-                        Hello! 👋 I&apos;m here to answer questions about Prakash&apos;s
-                        work, experience, and projects. Ask me anything!
-                      </p>
-                    </div>
-                    <span className="text-[10px] text-muted-foreground/60 ml-1 font-medium">
-                      {new Date().toLocaleTimeString([], {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </span>
+                  <div className="max-w-[85%] rounded-2xl rounded-tl-sm border border-[#292929] bg-[#141414] p-3.5 text-sm leading-relaxed text-[#D8D5CF]">
+                    <p>
+                      Hi! Ask me anything about {SITE.name}&apos;s projects, tech
+                      stack, background, or how to get in touch.
+                    </p>
                   </div>
-                </motion.div>
+                </div>
 
-                {/* Chat History */}
                 <AnimatePresence mode="popLayout">
                   {chatHistory.map((chat, index) => {
-                    // Don't render an empty assistant placeholder while streaming dots are shown
                     const isActiveStreamBubble =
                       isStreaming &&
                       chat.role === "assistant" &&
@@ -254,72 +233,62 @@ export function GlobalChatWidget({
                     return (
                       <motion.div
                         key={index}
-                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        className={`flex gap-3 ${chat.role === "user" ? "justify-end" : ""}`}
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.2 }}
+                        className={`flex gap-2.5 ${
+                          chat.role === "user" ? "justify-end" : ""
+                        }`}
                       >
                         {chat.role === "assistant" && (
-                          <Avatar className="h-8 w-8 border border-white/10 bg-linear-to-br from-primary/10 to-purple-500/10 mt-1 shadow-sm">
+                          <Avatar className="h-7 w-7 border border-[#292929] mt-0.5 shrink-0">
                             <AvatarImage src="/profilePic.png" alt="AI" />
-                            <AvatarFallback className="text-[10px] bg-transparent">
+                            <AvatarFallback className="text-[10px] bg-[#171717] text-[#F2F0EB]">
                               AI
                             </AvatarFallback>
                           </Avatar>
                         )}
                         <div
-                          className={`flex flex-col gap-1 max-w-[85%] ${chat.role === "user" ? "items-end" : ""}`}
+                          className={`max-w-[85%] rounded-2xl p-3.5 text-sm leading-relaxed ${
+                            chat.role === "user"
+                              ? "rounded-tr-sm bg-[#F2F0EB] text-[#090909]"
+                              : "rounded-tl-sm border border-[#292929] bg-[#141414] text-[#D8D5CF] editorial-prose"
+                          }`}
                         >
-                          <div
-                            className={`p-3.5 rounded-2xl shadow-sm text-sm overflow-hidden backdrop-blur-sm ${
-                              chat.role === "user"
-                                ? "bg-secondary/20 border border-white/10 rounded-tr-none shadow-primary/20"
-                                : "bg-secondary/40 border border-white/5 rounded-tl-none"
-                            }`}
-                          >
-                            {chat.role === "assistant" ? (
-                              <MarkdownRender content={chat.content} />
-                            ) : (
-                              <p className="whitespace-pre-wrap leading-relaxed">
-                                {chat.content}
-                              </p>
-                            )}
-                          </div>
+                          {chat.role === "assistant" ? (
+                            <MarkdownRender content={chat.content} />
+                          ) : (
+                            <p className="whitespace-pre-wrap">{chat.content}</p>
+                          )}
                         </div>
                       </motion.div>
                     );
                   })}
                 </AnimatePresence>
 
-                {/* Typing indicator — shown only while streaming AND the bubble is still empty */}
                 {isStreaming &&
                   chatHistory.length > 0 &&
                   chatHistory[chatHistory.length - 1].role === "assistant" &&
                   chatHistory[chatHistory.length - 1].content === "" && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 5 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="flex gap-3"
-                    >
-                      <Avatar className="h-8 w-8 border border-white/10 bg-linear-to-br from-primary/10 to-purple-500/10 mt-1 shadow-sm">
+                    <div className="flex gap-2.5">
+                      <Avatar className="h-7 w-7 border border-[#292929] mt-0.5 shrink-0">
                         <AvatarImage src="/profilePic.png" alt="AI" />
-                        <AvatarFallback className="text-[10px] bg-transparent">
+                        <AvatarFallback className="text-[10px] bg-[#171717] text-[#F2F0EB]">
                           AI
                         </AvatarFallback>
                       </Avatar>
-                      <div className="bg-secondary/40 border border-white/5 p-4 rounded-2xl rounded-tl-none shadow-sm text-sm flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 bg-foreground/40 rounded-full animate-bounce [animation-delay:-0.3s]"></span>
-                        <span className="w-1.5 h-1.5 bg-foreground/40 rounded-full animate-bounce [animation-delay:-0.15s]"></span>
-                        <span className="w-1.5 h-1.5 bg-foreground/40 rounded-full animate-bounce"></span>
+                      <div className="rounded-2xl rounded-tl-sm border border-[#292929] bg-[#141414] px-4 py-3 flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 bg-[#818CF8] rounded-full animate-bounce [animation-delay:-0.3s]" />
+                        <span className="w-1.5 h-1.5 bg-[#818CF8] rounded-full animate-bounce [animation-delay:-0.15s]" />
+                        <span className="w-1.5 h-1.5 bg-[#818CF8] rounded-full animate-bounce" />
                       </div>
-                    </motion.div>
+                    </div>
                   )}
 
-                {/* Quick Questions (Only show if history is empty) */}
                 {chatHistory.length === 0 && (
-                  <div className="space-y-3 pt-2">
-                    <p className="text-[11px] uppercase tracking-wider text-muted-foreground/70 font-semibold ml-1 flex items-center gap-2">
-                      Suggested Topics
-                      <span className="h-px flex-1 bg-linear-to-r from-border/50 to-transparent"></span>
+                  <div className="pt-2 space-y-2.5">
+                    <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#878787]">
+                      Suggested
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {[
@@ -327,65 +296,53 @@ export function GlobalChatWidget({
                         "Tell me about your projects",
                         "What skills do you have?",
                         "How can I contact you?",
-                      ].map((q, i) => (
-                        <motion.button
-                          key={i}
-                          initial={{ opacity: 0, scale: 0.9 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          transition={{ delay: 0.2 + i * 0.05 }}
+                      ].map((q) => (
+                        <button
+                          key={q}
+                          type="button"
                           onClick={(e) => handleSendMessage(e, q)}
-                          className="text-left text-xs bg-secondary/30 hover:bg-secondary/60 hover:text-primary border border-white/5 rounded-xl px-3 py-2 transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer active:scale-95"
+                          className="text-left text-xs rounded-full border border-[#292929] bg-[#141414] text-[#D8D5CF] hover:text-[#F2F0EB] hover:border-[#818CF8]/60 px-3.5 py-2 transition-colors cursor-pointer"
                         >
                           {q}
-                        </motion.button>
+                        </button>
                       ))}
                     </div>
                   </div>
                 )}
-              </CardContent>
+              </div>
 
-              {/* Footer */}
-              <div className="p-3 bg-background/95 backdrop-blur-md border-t border-border z-10">
+              {/* Input Footer */}
+              <div className="p-3 bg-[#141414] border-t border-[#292929]">
                 <form
                   onSubmit={(e) => handleSendMessage(e)}
-                  className="flex items-center gap-2 relative"
+                  className="flex items-center gap-2"
                 >
-                  <Input
-                    placeholder="Type a message..."
+                  <input
+                    type="text"
+                    placeholder="Ask about projects or skills…"
                     aria-label="Type your message to AI assistant"
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    className="flex-1 rounded-full bg-secondary text-foreground border-input focus-visible:ring-1 focus-visible:ring-ring focus-visible:border-input pl-4 py-6 shadow-xs transition-all hover:bg-secondary/80 text-sm placeholder:text-muted-foreground"
+                    className="flex-1 h-11 rounded-full border border-[#292929] bg-[#090909] px-4 text-sm text-[#F2F0EB] placeholder:text-[#666666] focus:outline-none focus:ring-1 focus:ring-[#818CF8] focus:border-[#818CF8]"
                   />
-                  <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                    {/* Stop button — visible while streaming */}
-                    {isStreaming && (
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="ghost"
-                        className="h-9 w-9 rounded-full text-destructive hover:bg-destructive/10"
-                        onClick={cancelStream}
-                        aria-label="Stop generating response"
-                      >
-                        <Square className="h-4 w-4" aria-hidden="true" />
-                        <span className="sr-only">Stop generating</span>
-                      </Button>
-                    )}
-                    <Button
-                      type="submit"
-                      size="icon"
-                      className={`h-9 w-9 cursor-pointer shrink-0 rounded-full shadow-md transition-all duration-300 ${message.trim() ? "bg-primary text-primary-foreground hover:bg-primary/90 scale-100" : "bg-muted text-muted-foreground scale-90 opacity-70"}`}
-                      disabled={!message.trim()}
-                      aria-label="Send message"
+                  {isStreaming && (
+                    <button
+                      type="button"
+                      onClick={cancelStream}
+                      aria-label="Stop generating"
+                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-red-500/40 bg-red-500/10 text-red-400 hover:bg-red-500/20 cursor-pointer"
                     >
-                      <Send
-                        className={`h-4 w-4 ${message.trim() ? "ml-0.5" : ""}`}
-                        aria-hidden="true"
-                      />
-                      <span className="sr-only">Send</span>
-                    </Button>
-                  </div>
+                      <Square className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={!message.trim()}
+                    aria-label="Send message"
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#F2F0EB] text-[#090909] hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  >
+                    <Send className="h-4 w-4" aria-hidden="true" />
+                  </button>
                 </form>
               </div>
             </div>
@@ -393,39 +350,26 @@ export function GlobalChatWidget({
         )}
       </AnimatePresence>
 
-      <motion.button
+      <button
         type="button"
         onClick={toggleChat}
         aria-label={isOpen ? "Close AI chat assistant" : "Open AI chat assistant"}
-        whileHover={{ scale: 1.05 }}
-        whileTap={{ scale: 0.95 }}
-        className={`h-14 w-14 rounded-full shadow-2xl hover:shadow-primary/40 transition-all duration-300 bg-black dark:bg-secondary text-white z-50 flex items-center justify-center cursor-pointer ring-2 ring-white/10 ${isOpen ? "hidden sm:flex" : "flex"}`}
+        className={`h-12 px-4 rounded-full border border-[#292929] bg-[#141414]/95 backdrop-blur-md text-[#F2F0EB] hover:border-[#818CF8]/60 hover:bg-[#1a1a1a] shadow-2xl transition-all duration-200 z-50 items-center gap-2.5 cursor-pointer ${
+          isOpen ? "hidden sm:inline-flex" : "inline-flex"
+        }`}
       >
-        <AnimatePresence mode="wait" initial={false}>
-          {isOpen ? (
-            <motion.div
-              key="close"
-              initial={{ rotate: -90, opacity: 0 }}
-              animate={{ rotate: 0, opacity: 1 }}
-              exit={{ rotate: 90, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-            >
-              <X className="h-6 w-6" />
-            </motion.div>
-          ) : (
-            <motion.div
-              key="open"
-              initial={{ rotate: 90, opacity: 0 }}
-              animate={{ rotate: 0, opacity: 1 }}
-              exit={{ rotate: -90, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-            >
-              <MessageCircle className="h-6 w-6" />
-            </motion.div>
-          )}
-        </AnimatePresence>
-        <span className="sr-only">Toggle chat</span>
-      </motion.button>
+        {isOpen ? (
+          <X className="h-4 w-4" aria-hidden="true" />
+        ) : (
+          <>
+            <span className="h-1.5 w-1.5 rounded-full bg-[#818CF8]" aria-hidden="true" />
+            <MessageCircle className="h-4 w-4" aria-hidden="true" />
+            <span className="font-mono text-[11px] uppercase tracking-[0.16em] hidden sm:inline">
+              Ask AI
+            </span>
+          </>
+        )}
+      </button>
     </div>
   );
 }

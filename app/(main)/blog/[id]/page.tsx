@@ -1,17 +1,20 @@
 import React from "react";
-import { ConnectDB } from "../../../../lib/db";
-import Blog, { IBlog } from "../../../../models/blog.model";
-import { MarkdownRender } from "../../../../components/MarkdownRender";
+import mongoose from "mongoose";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { ConnectDB } from "@/lib/db";
+import Blog, { IBlog } from "@/models/blog.model";
+import { MarkdownRender } from "@/components/MarkdownRender";
+import { optimizeCloudinaryUrl, SITE } from "@/lib/site";
 import type { Metadata } from "next";
 
 export const revalidate = 60;
 
 async function fetchBlog(id: string): Promise<IBlog | null> {
-  await ConnectDB();
   try {
+    if (!mongoose.Types.ObjectId.isValid(id)) return null;
+    await ConnectDB();
     const blog = await Blog.findById(id).lean<IBlog>();
     if (!blog) return null;
 
@@ -32,17 +35,13 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params;
   const blog = await fetchBlog(id);
-  if (!blog) {
-    return {
-      title: "Blog Not Found",
-    };
-  }
+  if (!blog) return { title: "Article Not Found" };
 
   return {
     title: blog.title,
     description: blog.content?.slice(0, 160) || `Read article: ${blog.title}`,
     openGraph: {
-      title: `${blog.title} | Prakash Singh Blog`,
+      title: `${blog.title} | ${SITE.name}`,
       description: blog.content?.slice(0, 160) || `Read article: ${blog.title}`,
       images: blog.image ? [{ url: blog.image }] : [],
     },
@@ -59,77 +58,72 @@ export default async function BlogPageById({
 
   if (!blog) {
     return (
-      <div className="min-h-screen pt-28 flex items-center justify-center">
+      <div className="min-h-screen pt-28 pb-20 flex items-center justify-center bg-[#090909] px-5">
         <div className="text-center space-y-6">
-          <h1 className="text-4xl md:text-5xl font-bold text-zinc-800 dark:text-zinc-100">
-            404 – Blog Not Found
+          <p className="font-mono text-xs uppercase tracking-[0.22em] text-[#818CF8]">
+            404
+          </p>
+          <h1 className="font-display text-3xl md:text-5xl font-semibold text-[#F2F0EB]">
+            Article not found.
           </h1>
           <Link
-            href="/blog"
-            aria-label="Back to all blogs"
-            className="inline-flex items-center gap-2 text-emerald-600 dark:text-emerald-400 hover:underline font-medium min-h-[44px]"
+            href="/blog/all-blogs"
+            className="inline-flex items-center gap-2 h-11 px-6 rounded-full border border-[#292929] bg-[#111111] text-sm text-[#F2F0EB] hover:border-[#818CF8]/60 transition-colors"
           >
-            <ArrowLeft size={20} aria-hidden="true" />
-            Back to blogs
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+            <span>Back to Articles</span>
           </Link>
         </div>
       </div>
     );
   }
 
+  const imageUrl = blog.image ? optimizeCloudinaryUrl(blog.image, 1400) : "";
+
   return (
-    <div className="min-h-screen pt-28 pb-16">
-      <div className="max-w-5xl mx-auto px-6 lg:px-8 space-y-8">
-        <div>
-          <Link
-            href="/blog"
-            aria-label="Back to blogs listing"
-            className="inline-flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors font-medium min-h-[44px]"
-          >
-            <ArrowLeft size={16} aria-hidden="true" /> Back to Blogs
-          </Link>
-        </div>
+    <div className="min-h-screen pt-28 pb-24 bg-[#090909]">
+      <div className="mx-auto max-w-4xl px-5 sm:px-8 space-y-10">
+        <Link
+          href="/blog/all-blogs"
+          className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-[#999999] hover:text-[#F2F0EB] transition-colors min-h-[44px]"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>All Articles</span>
+        </Link>
 
-        {/* Hero Image */}
-        <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-zinc-200 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 shadow-2xl">
-          <Image
-            src={blog.image}
-            alt={`Hero illustration for ${blog.title}`}
-            fill
-            sizes="(max-width: 1024px) 100vw, 1024px"
-            className="object-cover"
-            priority
-          />
-        </div>
-
-        {/* Title */}
-        <div className="mt-8 text-center">
-          <h1 className="text-3xl md:text-5xl font-bold text-zinc-900 dark:text-white tracking-tight">
-            {blog.title}
-          </h1>
-        </div>
-
-        {/* Tags */}
-        {blog.tags && blog.tags.length > 0 && (
-          <div className="mt-8">
-            <h2 className="text-base font-semibold text-zinc-800 dark:text-zinc-200 mb-3">
-              Categories
-            </h2>
-            <div className="flex flex-wrap gap-2.5">
+        <header className="space-y-5 pb-8 border-b border-[#292929]">
+          {blog.tags && blog.tags.length > 0 && (
+            <div className="flex flex-wrap gap-2">
               {blog.tags.map((tag) => (
                 <span
                   key={tag}
-                  className="px-3.5 py-1.5 bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg text-sm font-medium text-zinc-800 dark:text-zinc-200"
+                  className="px-2.5 py-1 rounded-md border border-[#292929] bg-[#111111] font-mono text-[10px] uppercase tracking-[0.12em] text-[#CFCBC4]"
                 >
                   {tag}
                 </span>
               ))}
             </div>
+          )}
+          <h1 className="font-display text-3xl sm:text-5xl font-semibold tracking-[-0.035em] leading-[1.06] text-[#F2F0EB]">
+            {blog.title}
+          </h1>
+        </header>
+
+        {imageUrl && (
+          <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border border-[#292929] bg-[#111111]">
+            <Image
+              src={imageUrl}
+              alt={`Cover illustration for ${blog.title}`}
+              fill
+              sizes="(max-width: 1024px) 100vw, 960px"
+              className="object-cover"
+              priority
+              unoptimized={imageUrl.startsWith("http")}
+            />
           </div>
         )}
 
-        {/* Content */}
-        <article className="mt-12 prose prose-zinc dark:prose-invert max-w-none">
+        <article className="editorial-prose max-w-none">
           <MarkdownRender content={blog.content} />
         </article>
       </div>

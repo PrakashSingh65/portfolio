@@ -1,27 +1,26 @@
 "use client";
 
 import MDEditor from "@uiw/react-md-editor";
-
-import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
 
 const emptySubscribe = () => () => {};
 
 export function MarkdownRender({ content }: { content: string }) {
-  const { theme, resolvedTheme } = useTheme();
-  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
 
   if (!mounted) {
     return null;
   }
 
-  const currentTheme = theme === "system" ? resolvedTheme : theme;
-
   return (
-    <div data-color-mode={currentTheme === "dark" ? "dark" : "light"}>
+    <div data-color-mode="dark" className="editorial-prose">
       <MDEditor.Markdown
         source={content}
-        style={{ background: "transparent" }}
+        style={{ background: "transparent", color: "#d6d3cd" }}
       />
     </div>
   );

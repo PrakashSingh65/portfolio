@@ -1,45 +1,43 @@
-import React from "react";
-import { getBlogsData } from "@/lib/data";
-import MainBlogCard from "../../../components/MainBlogCart";
+import BlogSection from "@/components/sections/BlogSection";
 import Link from "next/link";
-import { MoveRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { getBlogsData } from "@/lib/data";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Writing",
+  description:
+    "Technical articles, notes, and engineering insights by Prakash Singh.",
+};
 
 export const revalidate = 60;
 
 export default async function BlogPage() {
   const blogs = await getBlogsData(2);
 
+  if (blogs.length === 0) {
+    return (
+      <div className="min-h-[70vh] pt-32 pb-24 px-5 flex items-center justify-center bg-[#090909]">
+        <div className="text-center space-y-4">
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#818CF8]">
+            Writing
+          </p>
+          <h1 className="font-display text-3xl font-semibold text-[#F2F0EB]">
+            No articles published yet.
+          </h1>
+          <Link
+            href="/"
+            className="inline-flex items-center h-11 px-6 rounded-full border border-[#292929] bg-[#111111] text-sm text-[#F2F0EB] hover:border-[#818CF8]/60 transition-colors"
+          >
+            Return home
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <section id="blog" aria-label="Featured Blog Articles" className="container mx-auto px-4 py-8">
-      <div className="flex flex-col mb-6">
-        <p className="text-sm font-semibold dark:text-emerald-400 text-emerald-600 uppercase tracking-wider">
-          Featured
-        </p>
-        <h2 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white">
-          Blogs
-        </h2>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {blogs.map((blog) => (
-          <MainBlogCard
-            key={blog._id}
-            _id={blog._id!}
-            title={blog.title}
-            image={blog.image}
-            tags={blog.tags}
-          />
-        ))}
-      </div>
-
-      <div className="text-center mt-10">
-        <Link href="/blog/all-blogs" aria-label="Browse all technical blog posts">
-          <Button variant="outline" className="hover:bg-emerald-50 dark:hover:bg-zinc-800 cursor-pointer min-h-[44px]">
-            Show all blogs <MoveRight className="ml-2 h-4 w-4" aria-hidden="true" />
-          </Button>
-        </Link>
-      </div>
-    </section>
+    <div className="pt-16">
+      <BlogSection />
+    </div>
   );
 }

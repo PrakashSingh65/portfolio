@@ -38,7 +38,7 @@ const nextConfig: NextConfig = {
     ],
   },
   async headers() {
-    return [
+    const securityHeaders = [
       {
         source: "/(.*)",
         headers: [
@@ -64,7 +64,10 @@ const nextConfig: NextConfig = {
           },
         ],
       },
-      {
+    ];
+
+    if (process.env.NODE_ENV === "production") {
+      securityHeaders.push({
         source: "/_next/static/(.*)",
         headers: [
           {
@@ -72,8 +75,10 @@ const nextConfig: NextConfig = {
             value: "public, max-age=31536000, immutable",
           },
         ],
-      },
-    ];
+      });
+    }
+
+    return securityHeaders;
   },
 };
 
